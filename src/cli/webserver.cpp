@@ -972,15 +972,17 @@ QString WebServer::indexHtml()
     </div>
 
     <div id="streamCard" class="card statusRow epgHide" style="display:none; border-color:#2e7d32;">
-      <img id="streamSlide" alt="Stream cover" style="width:auto; height:96px; max-width:min(100%, 144px); object-fit:contain; border-radius:6px; background:#141414; border:1px solid #333; display:none; flex-shrink:0;">
+      <img id="streamSlide" alt="Stream cover" style="width:auto; height:120px; max-width:min(100%, 180px); object-fit:contain; border-radius:6px; background:#141414; border:1px solid #333; display:none; flex-shrink:0;">
       <div class="grid" style="flex:1">
         <div class="stat wide" style="display:flex; align-items:center; justify-content:space-between; gap:.5rem; flex-wrap:wrap;">
           <span class="badge">Webstream entkoppelt (S/PDIF bleibt unabhängig)</span>
           <button id="syncStreamBtn" class="btnSm" onclick="syncToStream()">Auf S/PDIF übernehmen</button>
         </div>
-        <div class="stat"><label>Webstream Sender</label><span id="streamLabel">-</span></div>
-        <div class="stat"><label>Audio-Codec</label><span id="streamAudioCodec">-</span></div>
-        <div class="stat"><label>Webstream Titel (DL+)</label><span id="streamTitle">-</span></div>
+        <div class="stat wide statSplit">
+          <div class="stat statSender"><label>Webstream Sender</label><span id="streamLabel">-</span></div>
+          <div class="stat statCodec"><label>Audio-Codec</label><span id="streamAudioCodec">-</span></div>
+          <div class="stat statTitle"><label>Webstream Titel (DL+)</label><span id="streamTitle">-</span></div>
+        </div>
         <div class="stat wide"><label>Webstream Radiotext (DLS)</label><span id="streamDls">-</span></div>
       </div>
     </div>

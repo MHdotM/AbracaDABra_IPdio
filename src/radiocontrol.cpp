@@ -1792,7 +1792,6 @@ void RadioControl::eventHandler_serviceSelection(RadioControlEvent *pEvent)
                     m_streamSCIdS = pEvent->SCIdS;
                     m_streamSubChId = scIt->SubChId;
                     emit secondaryAudioServiceSelection(*scIt);
-                    dabGetUserApps(pEvent->SId, pEvent->SCIdS);
                     if (scIt->userAppsValid)
                     {
                         auto uaIt = scIt->userApps.constFind(DabUserApplicationType::SlideShow);
@@ -1800,6 +1799,10 @@ void RadioControl::eventHandler_serviceSelection(RadioControlEvent *pEvent)
                         {
                             dabXPadAppStart(uaIt->xpadData.xpadAppTy, 1, DABSDR_ID_AUDIO_SECONDARY);
                         }
+                    }
+                    else
+                    {
+                        dabGetUserApps(pEvent->SId, pEvent->SCIdS);
                     }
                 }
             }
