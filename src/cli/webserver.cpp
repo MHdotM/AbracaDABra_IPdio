@@ -852,7 +852,7 @@ QString WebServer::indexHtml()
   #player { width:100%; margin-top:.5rem; }
   .row { display:flex; gap:.5rem; align-items:center; flex-wrap:wrap; }
   .statusRow { display:flex; gap:1rem; align-items:flex-start; flex-wrap:wrap; }
-  #slide { width:160px; height:160px; object-fit:contain; border-radius:6px; background:#222; border:1px solid #333; display:none; }
+  #slide { width:auto; height:160px; max-width:min(100%, 240px); object-fit:contain; border-radius:6px; background:#141414; border:1px solid #333; display:none; flex-shrink:0; }
   #slide.visible { display:block; }
   details.card summary { cursor:pointer; font-weight:600; }
   details.card[open] summary { margin-bottom:.75rem; }
@@ -972,7 +972,7 @@ QString WebServer::indexHtml()
     </div>
 
     <div id="streamCard" class="card statusRow epgHide" style="display:none; border-color:#2e7d32;">
-      <img id="streamSlide" alt="Stream cover" style="width:96px; height:96px; object-fit:contain; border-radius:6px; background:#222; border:1px solid #333; display:none;">
+      <img id="streamSlide" alt="Stream cover" style="width:auto; height:96px; max-width:min(100%, 144px); object-fit:contain; border-radius:6px; background:#141414; border:1px solid #333; display:none; flex-shrink:0;">
       <div class="grid" style="flex:1">
         <div class="stat wide" style="display:flex; align-items:center; justify-content:space-between; gap:.5rem; flex-wrap:wrap;">
           <span class="badge">Webstream entkoppelt (S/PDIF bleibt unabhängig)</span>
@@ -1003,8 +1003,18 @@ QString WebServer::indexHtml()
         <div>
           <div id="tiiMulti" class="muted">TII-Empfang: -</div>
           <div id="tiiDbInfo" class="muted">TII-Datenbank: -</div>
+          <div id="tiiTermsHint" class="muted" style="display:none; margin-top:.2rem;">Datenquelle: <a href="https://www.fmlist.org/fmlist_copyright_disclaimer_legal_notice.php" target="_blank" rel="noopener noreferrer" style="color:#93c5fd;">FMLIST Nutzungsbedingungen</a> (nur für private, nicht-kommerzielle Nutzung)</div>
         </div>
         <button id="tiiUpdateBtn" class="btnSm" onclick="updateTiiDb()">TII-DB laden</button>
+      </div>
+      <div id="tiiConfirmBox" style="display:none; background:#172033; border:1px solid #1e40af; border-radius:6px; padding:.65rem .75rem; margin-top:.6rem;">
+        <div style="font-size:.84rem; color:#dbeafe; line-height:1.45; margin-bottom:.5rem;">
+          Die TII-Senderdatenbank wird von <strong>FMLIST</strong> (UKW/TV-Arbeitskreis e.V.) bereitgestellt. Die Daten dürfen ausschließlich für den <strong>privaten, nicht-kommerziellen Gebrauch</strong> verwendet werden. Mit dem Download bestätigst du die <a href="https://www.fmlist.org/fmlist_copyright_disclaimer_legal_notice.php" target="_blank" rel="noopener noreferrer" style="color:#93c5fd; text-decoration:underline;">FMLIST Nutzungsbedingungen</a>.
+        </div>
+        <div class="row" style="justify-content:flex-end;">
+          <button class="btnSm" onclick="cancelTiiConfirm()">Abbrechen</button>
+          <button class="btnSm" style="background:#1d4ed8; border-color:#2563eb; color:#fff;" onclick="confirmAndStartTiiUpdate()">Akzeptieren &amp; TII-DB laden</button>
+        </div>
       </div>
       <div class="cuWrap">
         <div class="cuHead">
@@ -1071,7 +1081,36 @@ document.addEventListener('pointerdown', (e) => {
   if (e.target && e.target.closest && e.target.closest('#stationList, #services')) uiPointerDown = true;
 }, true);
 document.addEventListener('pointerup', () => { uiPointerDown = false; }, true);
+let stationListUserScrolled = false;
 document.addEventListener('pointercancel', () => { uiPointerDown = false; }, true);
+(function initStationScrollGuard(){
+  const box = document.getElementById('stationList');
+  if (!box) return;
+  const markScrolled = () => { stationListUserScrolled = true; };
+  box.addEventListener('wheel', markScrolled, { passive: true, once: true });
+  box.addEventListener('touchmove', markScrolled, { passive: true, once: true });
+  box.addEventListener('pointerdown', markScrolled, { passive: true, once: true });
+})();
+function centerActiveStationOnce(){
+  if (window.__ipdioStationCentered || stationListUserScrolled) return;
+  const flt = document.getElementById('stationFilter');
+  if (flt && flt.value && flt.value.trim()) return;
+  const box = document.getElementById('stationList');
+  if (!box) return;
+  const activeRow = box.querySelector('.stRow.active');
+  if (!activeRow) return;
+  window.__ipdioStationCentered = true;
+  requestAnimationFrame(() => {
+    if (stationListUserScrolled) return;
+    const boxRect = box.getBoundingClientRect();
+    const rowRect = activeRow.getBoundingClientRect();
+    if (!boxRect.height || !rowRect.height) return;
+    const relTop = (rowRect.top - boxRect.top) + box.scrollTop;
+    const target = relTop - (box.clientHeight - rowRect.height) / 2;
+    const maxScroll = Math.max(0, box.scrollHeight - box.clientHeight);
+    box.scrollTop = Math.max(0, Math.min(maxScroll, target));
+  });
+}
 const CU_PALETTE = ['#4285F4','#EA4335','#FBBC05','#34A853','#9C27B0','#FF9800','#00BCD4','#795548'];
 
 function normSid(v){
@@ -1137,7 +1176,25 @@ async function tune(){
   setTimeout(refresh, 400);
 }
 
-async function updateTiiDb(){
+function cancelTiiConfirm(){
+  const box = document.getElementById('tiiConfirmBox');
+  if (box) box.style.display = 'none';
+}
+
+function updateTiiDb(){
+  const db = (lastStatus && lastStatus.tiiDb) || {};
+  if (!db.loaded) {
+    const box = document.getElementById('tiiConfirmBox');
+    if (box) {
+      box.style.display = (box.style.display === 'none' || !box.style.display) ? 'block' : 'none';
+      return;
+    }
+  }
+  confirmAndStartTiiUpdate();
+}
+
+async function confirmAndStartTiiUpdate(){
+  cancelTiiConfirm();
   const btn = document.getElementById('tiiUpdateBtn');
   const info = document.getElementById('tiiDbInfo');
   btn.disabled = true;
@@ -1312,6 +1369,7 @@ function renderStationList(){
         bP.textContent = bPlaying ? 'Playing' : 'Play';
       }
     });
+    centerActiveStationOnce();
     return;
   }
   if (uiPointerDown) return;
@@ -1350,6 +1408,7 @@ function renderStationList(){
     row.appendChild(makeActionButtons(sid, scids, ch));
     box.appendChild(row);
   });
+  centerActiveStationOnce();
 }
 
 function renderServicesTable(s){
@@ -1923,6 +1982,13 @@ async function refresh(){
     if (dbBtn) {
       dbBtn.disabled = Boolean(!db.supported || db.updating);
       dbBtn.textContent = db.updating ? 'Lade...' : (db.loaded ? 'TII-DB aktualisieren' : 'TII-DB laden');
+    }
+    const tiiHint = document.getElementById('tiiTermsHint');
+    if (tiiHint) {
+      tiiHint.style.display = (db.supported && !db.loaded) ? 'block' : 'none';
+    }
+    if (db.loaded || db.updating) {
+      cancelTiiConfirm();
     }
 
     renderCuLayout(s);
