@@ -854,6 +854,7 @@ QString WebServer::indexHtml()
   .statusRow { display:flex; gap:1rem; align-items:flex-start; flex-wrap:wrap; }
   #slide { width:auto; height:160px; max-width:min(100%, 240px); object-fit:contain; border-radius:6px; background:#141414; border:1px solid #333; display:none; flex-shrink:0; }
   #slide.visible { display:block; }
+  #streamSlide { width:auto; height:120px; max-width:min(100%, 180px); object-fit:contain; border-radius:6px; background:#141414; border:1px solid #333; display:none; flex-shrink:0; }
   details.card summary { cursor:pointer; font-weight:600; }
   details.card[open] summary { margin-bottom:.75rem; }
   .muted { color:#9ca3af; font-size:.82rem; }
@@ -913,6 +914,8 @@ QString WebServer::indexHtml()
     .card { padding:.8rem; }
     h1 { font-size:1.12rem; }
     .stat span { font-size:.96rem; }
+    #slide { height:110px; max-width:min(100%, 150px); }
+    #streamSlide { height:88px; max-width:min(100%, 124px); }
   }
 </style>
 </head>
@@ -972,7 +975,7 @@ QString WebServer::indexHtml()
     </div>
 
     <div id="streamCard" class="card statusRow epgHide" style="display:none; border-color:#2e7d32;">
-      <img id="streamSlide" alt="Stream cover" style="width:auto; height:120px; max-width:min(100%, 180px); object-fit:contain; border-radius:6px; background:#141414; border:1px solid #333; display:none; flex-shrink:0;">
+      <img id="streamSlide" alt="Stream cover">
       <div class="grid" style="flex:1">
         <div class="stat wide" style="display:flex; align-items:center; justify-content:space-between; gap:.5rem; flex-wrap:wrap;">
           <span class="badge">Webstream entkoppelt (S/PDIF bleibt unabhängig)</span>
